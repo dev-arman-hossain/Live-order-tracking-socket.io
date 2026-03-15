@@ -51,4 +51,64 @@ export const orderHandler = (io, socket) => {
       callback({ success: false, message: "Failed to track order" });
     }
   });
+
+  //cancel order
+  socket.on("cancelOrder", async (data, callback) => {
+    try {
+      const ordersCollection = getCollection("orders");
+      const order = await ordersCollection.findOne({ orderId: data.orderId });
+      if (!order) {
+        return callback({ success: false, message: "Order not found" });
+      }
+
+      if (!["pending", "confirmed"].includes(order.status)) {
+        return callback({
+          success: false,
+          message: "Order cannot be canceled at this stage",
+        });
+      }
+      await ordersCollection.updateOne(
+        { orderId: data.orderId },
+        {
+          $set: { status: "canceled", updatedAt: new Date().toISOString() },
+          $push: {
+            statusHistory: {
+              status: "canceled",
+              timestamp: new Date().toISOString(),
+              by: socket.id,
+              note: data.reason || "Order canceled by customer",
+            },
+          },
+        },
+      );
+
+      io.to(`order-${data.orderId}`).emit("orderCanceled", {
+        orderId: data.orderId
+      });
+      io.to("admins").emit("orderCanceled", { orderId: data.orderId, customerName: order.customerName });
+
+      callback({ success: true, message: "Order canceled successfully" });
+    } catch (error) {
+      console.error("Error canceling order:", error);
+      callback({ success: false, message: "Failed to cancel order" });
+    }
+  });
+
+
+  // get order details
+  socket.on("getMyOrders", async (data, callback) => {
+    try {
+      const ordersCollection = getCollection("orders");
+      const order = await ordersCollection.findOne({ orderId: data.orderId });
+      if (!order) {
+        return callback({ success: false, message: "Order not found" });
+      }
+      callback({ success: true, order });
+    } catch (error) {
+      console.error("Error getting order details:", error);
+      callback({ success: false, message: "Failed to get order details" });
+    }
+  });
+
+
 };
