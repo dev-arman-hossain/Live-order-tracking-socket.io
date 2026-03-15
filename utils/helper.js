@@ -57,17 +57,44 @@ export function calculateTotals(item) {
   };
 }
 
-export function createOrderDocuments(orderData, orderId, totals){
-        return{
-                orderId,
-                customerName: orderData.customerName.trim(),
-                customerPhone: orderData.customerPhone.trim(),
-                customerAddress: orderData.customerAddress.trim(),
-                items: orderData.items,
-                subTotal: totals.subTotal,
-                tax: totals.tax,
-                deliveryFee: totals.deliveryFee,
-                totalAmount: totals.totalAmount,
-                createdAt: new Date(),
-        }
+export function createOrderDocuments(orderData, orderId, totals) {
+  return {
+    orderId,
+    customerName: orderData.customerName.trim(),
+    customerPhone: orderData.customerPhone.trim(),
+    customerAddress: orderData.customerAddress.trim(),
+    items: orderData.items,
+    subTotal: totals.subTotal,
+    tax: totals.tax,
+    deliveryFee: totals.deliveryFee,
+    totalAmount: totals.totalAmount,
+    specialNotes: orderData.specialNotes || "",
+    paymentMethod: orderData.paymentMethod || " cash",
+    status: "pending",
+    statusHistory: [
+      {
+        status: "pending",
+        timestamp: new Date().toISOString(),
+        by: "customer",
+        note: "Order placed successfully",
+      },
+    ],
+    estimatedTime: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export function isValidStatusTransition(currentStatus, newStatus) {
+  const validTransitions = {
+    'pending': ["confirmed", "cancelled"],
+    'confirmed': ["preparing", "cancelled"],
+    'preparing': ["ready", "cancelled"],
+    'ready': ["out for delivery", "cancelled"],
+    'out for delivery': ["delivered", "cancelled"],
+    'delivered': [],
+    'cancelled': [],
+  };
+
+  return validTransitions[currentStatus]?.includes(newStatus) || false;
 }
