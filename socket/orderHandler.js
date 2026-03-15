@@ -83,9 +83,12 @@ export const orderHandler = (io, socket) => {
       );
 
       io.to(`order-${data.orderId}`).emit("orderCanceled", {
-        orderId: data.orderId
+        orderId: data.orderId,
       });
-      io.to("admins").emit("orderCanceled", { orderId: data.orderId, customerName: order.customerName });
+      io.to("admins").emit("orderCanceled", {
+        orderId: data.orderId,
+        customerName: order.customerName,
+      });
 
       callback({ success: true, message: "Order canceled successfully" });
     } catch (error) {
@@ -94,21 +97,22 @@ export const orderHandler = (io, socket) => {
     }
   });
 
-
   // get order details
   socket.on("getMyOrders", async (data, callback) => {
     try {
       const ordersCollection = getCollection("orders");
-      const order = await ordersCollection.findOne({ orderId: data.orderId });
-      if (!order) {
-        return callback({ success: false, message: "Order not found" });
-      }
-      callback({ success: true, order });
+      const order = await ordersCollection
+        .find({
+          customerPhone: data.customerPhone,
+        })
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .toArray();
+
+      callback({ success: true, orders: order });
     } catch (error) {
       console.error("Error getting order details:", error);
       callback({ success: false, message: "Failed to get order details" });
     }
   });
-
-
 };
